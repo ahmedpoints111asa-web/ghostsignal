@@ -1,0 +1,12 @@
+# Render Blueprint — one free web service that serves the PWA + bridge API.
+services:
+  - type: web
+    name: ghostsignal
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "20"

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#05070d" />
+  <meta name="description" content="GhostSignal — offline emergency text messages over audible sound waves. No internet, Wi-Fi or Bluetooth needed for the acoustic link." />
+  <title>GhostSignal — Emergency Sound Messages</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="flash" aria-hidden="true"></div>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <img src="icons/icon.svg" alt="" width="44" height="44" />
+      <div>
+        <h1>GHOST<span>SIGNAL</span></h1>
+        <p data-i18n="tagline">Emergency text over sound — no network needed</p>
+      </div>
+    </div>
+    <div class="badges" role="status" aria-live="polite">
+      <span id="badgeNet" class="badge warn">● <span data-i18n="net">NET</span>: …</span>
+      <span id="badgeMic" class="badge off">● <span data-i18n="mic">MIC</span>: OFF</span>
+      <span id="badgeBridge" class="badge off">● <span data-i18n="bridge">BRIDGE</span>: OFF</span>
+      <span id="badgeRelay" class="badge off">● RELAY: OFF</span>
+      <button id="langBtn" class="chip-btn" type="button" title="Language / اللغة">العربية</button>
+    </div>
+  </header>
+
+  <section class="hero" aria-label="GhostSignal">
+    <canvas id="heroWave" width="1120" height="300" aria-hidden="true"></canvas>
+    <div class="hero-copy">
+      <p class="eyebrow">ACOUSTIC EMERGENCY MESH · OFFLINE-FIRST</p>
+      <h2 data-i18n="heroTitle">When networks die,<br />sound still travels.</h2>
+      <p class="hero-sub" data-i18n="heroSub">Short verified messages between nearby devices — encoded in audible tones, relayed hop by hop, bridged to the cloud when any device finds a signal.</p>
+      <div class="hero-chips">
+        <span>1200 / 1600 / 2000 Hz FSK</span><span>CRC-8 verified</span>
+        <span>Mesh relay</span><span>Store &amp; forward</span><span>العربية + English</span>
+      </div>
+    </div>
+  </section>
+
+  <main class="layout">
+    <!-- ============ SENDER ============ -->
+    <section class="card sender" aria-labelledby="sendTitle">
+      <h2 id="sendTitle">📡 <span data-i18n="sendTitle">Send via sound</span></h2>
+      <label class="field-label" for="msgInput" data-i18n="msgLabel">Short emergency message</label>
+      <textarea id="msgInput" rows="2" maxlength="200" placeholder="HELP — need water / محتاج مساعدة" autocomplete="off"></textarea>
+      <div class="row between">
+        <div class="presets">
+          <button type="button" class="preset danger" data-preset="HELP">🆘 HELP</button>
+          <button type="button" class="preset ok" data-preset="SAFE">✅ SAFE</button>
+          <button type="button" class="preset" data-preset="MEET GATE">📍 MEET GATE</button>
+        </div>
+        <span id="byteCounter" class="counter">0 / 48 B</span>
+      </div>
+      <button id="sendBtn" class="big-btn" type="button">🔊 <span data-i18n="sendBtn">SEND VIA SOUND</span></button>
+      <div class="row gap">
+        <button id="sosBtn" class="ghost-btn danger-outline" type="button">🚨 <span data-i18n="sosBtn">SOS beacon</span></button>
+        <button id="stopTxBtn" class="ghost-btn" type="button" disabled>⏹ <span data-i18n="stop">Stop</span></button>
+      </div>
+      <div class="progress-wrap" aria-hidden="true"><div id="txProgress" class="progress"></div></div>
+      <p id="txStatus" class="status-line" role="status"></p>
+    </section>
+
+    <!-- ============ RECEIVER ============ -->
+    <section class="card receiver" aria-labelledby="rxTitle">
+      <h2 id="rxTitle">🎙️ <span data-i18n="rxTitle">Receiver</span></h2>
+      <canvas id="spectrum" width="640" height="220" aria-label="Live signal energy for 1200, 1600 and 2000 Hz"></canvas>
+      <div class="freq-labels"><span>1200 Hz · bit 0</span><span>1600 Hz · preamble</span><span>2000 Hz · bit 1</span></div>
+      <div class="meters">
+        <div><span data-i18n="signal">Signal</span><strong id="signalDb">— dB</strong></div>
+        <div><span>SNR ≈</span><strong id="snrDb">— dB</strong></div>
+        <div><span data-i18n="lock">Lock</span><strong id="lockState">IDLE</strong></div>
+      </div>
+      <button id="micBtn" class="big-btn alt" type="button">🎧 <span data-i18n="micBtn">START LISTENING</span></button>
+      <p id="rxStatus" class="status-line" role="status"></p>
+    </section>
+
+    <!-- ============ ADVANCED / MESH / BRIDGE ============ -->
+    <section class="card controls" aria-labelledby="advTitle">
+      <h2 id="advTitle">⚙️ <span data-i18n="advTitle">Mesh, bridge &amp; advanced</span></h2>
+
+      <label class="switch-row">
+        <span><strong data-i18n="relayLabel">Auto-Relay (1 hop)</strong><small data-i18n="relayHint">Re-broadcast valid messages once, TTL − 1</small></span>
+        <input type="checkbox" id="relayToggle" /><i class="switch"></i>
+      </label>
+
+      <label class="switch-row">
+        <span><strong data-i18n="bridgeLabel">Acoustic-to-Cloud Bridge</strong><small data-i18n="bridgeHint">Upload heard messages to the server when online</small></span>
+        <input type="checkbox" id="bridgeToggle" /><i class="switch"></i>
+      </label>
+
+      <label class="field-label" for="serverUrl" data-i18n="serverLabel">Bridge server URL (blank = same origin)</label>
+      <input id="serverUrl" type="url" inputmode="url" placeholder="https://ghostsignal.onrender.com" autocomplete="off" />
+
+      <div class="grid2">
+        <div>
+          <label class="field-label" for="bitDuration" data-i18n="speedLabel">Bit duration</label>
+          <select id="bitDuration">
+            <option value="120" selected>Normal — 120 ms</option>
+            <option value="180">Slow / Noisy room — 180 ms</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="ttlSelect">TTL (hops)</label>
+          <select id="ttlSelect">
+            <option value="0">0 — direct only</option>
+            <option value="1" selected>1 — one relay</option>
+            <option value="3">3 — mesh</option>
+            <option value="5">5 — wide mesh</option>
+          </select>
+        </div>
+      </div>
+
+      <label class="field-label" for="volume"><span data-i18n="volumeLabel">Tone volume</span> <span id="volumeVal">80%</span></label>
+      <input id="volume" type="range" min="10" max="100" value="80" />
+
+      <div class="row gap wrap">
+        <button id="syncBtn" class="ghost-btn" type="button">☁️ <span data-i18n="syncBtn">Sync now</span> (<span id="queueCount">0</span>)</button>
+        <button id="selfTestBtn" class="ghost-btn" type="button">🧪 <span data-i18n="selfTest">Self-test</span></button>
+        <button id="exportBtn" class="ghost-btn" type="button">⬇️ JSON</button>
+      </div>
+      <p id="bridgeStatus" class="status-line" role="status"></p>
+    </section>
+
+    <!-- ============ STATS ============ -->
+    <section class="card stats" aria-label="Session statistics">
+      <div><strong id="statSent">0</strong><span data-i18n="statSent">Sent</span></div>
+      <div><strong id="statReceived">0</strong><span data-i18n="statReceived">Received</span></div>
+      <div><strong id="statRelayed">0</strong><span data-i18n="statRelayed">Relayed</span></div>
+      <div><strong id="statErrors">0</strong><span data-i18n="statErrors">CRC errors</span></div>
+      <div><strong id="statSynced">0</strong><span data-i18n="statSynced">Synced</span></div>
+    </section>
+
+    <!-- ============ LOG ============ -->
+    <section class="card log-card" aria-labelledby="logTitle">
+      <h2 id="logTitle">📥 <span data-i18n="logTitle">Heard messages</span></h2>
+      <ul id="logList" class="feed"></ul>
+      <p id="logEmpty" class="empty" data-i18n="logEmpty">Nothing heard yet. Start listening, then send from another device nearby.</p>
+    </section>
+
+    <!-- ============ LIVE INCIDENT FEED ============ -->
+    <section class="card feed-card" aria-labelledby="feedTitle">
+      <h2 id="feedTitle">🌐 <span data-i18n="feedTitle">Live incident feed</span> <span id="feedDot" class="dot off" title="SSE"></span></h2>
+      <ul id="feedList" class="feed"></ul>
+      <p id="feedEmpty" class="empty" data-i18n="feedEmpty">Enable the bridge to see server messages live (SSE) plus your pending queue.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>GhostSignal · Binary FSK 1200/1600/2000 Hz · CRC-8 verified · Works offline after first load</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
